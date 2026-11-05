@@ -373,6 +373,12 @@ export default function AdminPage() {
                             <ArrowLeft className="w-4 h-4" />
                             Back to site
                         </Link>
+                        <Link
+                            href="/admin/check-in"
+                            className="text-sm text-gray-400 hover:text-gray-900 transition-colors font-inter"
+                        >
+                            Check-in
+                        </Link>
                         {/* Sign out — clears the HMAC session cookie via the logout
                             route, which redirects back to /admin/login. */}
                         <a
