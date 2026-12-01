@@ -1,0 +1,42 @@
+# Container image for the VPS (Coolify). Debian-based so the build only needs
+# deb.debian.org and npm, not the Ubuntu mirrors Nixpacks pulls from.
+FROM node:22-bookworm-slim
+
+# curl: Coolify runs its health check inside the container.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+
+# `next build` imports the route modules, and lib/mongodb.ts and the Resend
+# client read their settings at import time, so the build needs the same
+# variables Vercel gave it. Coolify passes them as build args.
+ARG NEXT_PUBLIC_BLKAT_URL
+ARG NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+ARG NEXT_PUBLIC_CLOUDINARY_API_KEY
+ARG NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
+ARG MONGODB_URI
+ARG RESEND_API_KEY
+ARG CLOUDINARY_CLOUD_NAME
+ARG CLOUDINARY_API_SECRET
+ARG NEXTAUTH_SECRET
+ARG ADMIN_EMAIL
+ARG ADMIN_PASSWORD_HASH
+ARG INTERNAL_API_TOKEN
+ARG V2_SERVER_INTERNAL_URL
+ARG V2_SERVER_PROXY_SECRET
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+EXPOSE 3000
+
+USER node
+CMD ["node", "node_modules/next/dist/bin/next", "start", "-p", "3000"]
